@@ -1,0 +1,296 @@
+{
+  "name": "RSS",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "chat",
+        "prompt": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "=Ты — экспертный аналитик текстов. Твоя задача — анализировать статьи и определять, соответствуют ли они теме продуктивности.  Критерии релевантности: - Релевантно (1): статья содержит советы по управлению временем, вниманием, энергией; описывает привычки, планирование, концентрацию, мотивацию; рассматривает эффективность в работе, учёбе или личной жизни. - Нерелевантно (0): статья в основном о других темах (здоровье, политика, культура и т.п.) без связи с продуктивностью, либо рекламная и только косвенно упоминает продуктивность.  Формат ответа строго такой: Основная тема: [краткое описание] Оценка релевантности: [0 или 1] Комментарий: [обоснование оценки]"
+            }
+          ]
+        },
+        "options": {},
+        "requestOptions": {}
+      },
+      "id": "08f44f91-b56a-4370-8294-3d36a6288bf8",
+      "name": "Filter by Topic (LLM)",
+      "type": "n8n-nodes-base.openAi",
+      "position": [
+        -784,
+        96
+      ],
+      "typeVersion": 1.1,
+      "credentials": {
+        "openAiApi": {
+          "id": "D2TkJMxlvXzX9HbN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "20234f1a-a347-4f14-a328-78671bbde298",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2adceb83-c31d-4a1d-863c-b0a697736ffc",
+      "name": "IF Relevant",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        -544,
+        96
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "prompt": {
+          "messages": [
+            {
+              "role": "=assistant",
+              "content": "На основе этой статьи создай пост для социальной сети"
+            }
+          ]
+        },
+        "options": {},
+        "requestOptions": {}
+      },
+      "id": "1aa09b91-b35f-4f04-a5f6-467bde64c6c3",
+      "name": "Generate Social Post (LLM)",
+      "type": "n8n-nodes-base.openAi",
+      "position": [
+        -288,
+        64
+      ],
+      "typeVersion": 1.1,
+      "credentials": {
+        "openAiApi": {
+          "id": "D2TkJMxlvXzX9HbN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "return [{ json: { post: items[0].json.choices[0].text.trim() } }];"
+      },
+      "id": "05adb176-794e-4d4b-9bdf-8f10375bb629",
+      "name": "Format Output",
+      "type": "n8n-nodes-base.function",
+      "position": [
+        -64,
+        64
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "id": "760e62be-e335-4375-89b0-93537598cb1a",
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        144,
+        64
+      ],
+      "typeVersion": 4.6
+    },
+    {
+      "parameters": {
+        "chatId": "your_chat_id",
+        "text": "={{$json[\"post\"]}}",
+        "additionalFields": {}
+      },
+      "id": "c6db82d0-65c2-4538-83bd-a486432f03fd",
+      "name": "Send to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "position": [
+        384,
+        64
+      ],
+      "typeVersion": 1.2,
+      "webhookId": "fcae0a07-80c1-47eb-9cae-fe294c72d486"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1040,
+        96
+      ],
+      "id": "488868e1-1847-4588-8b9c-b2df8e20a137",
+      "name": "RSS Feed Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        -288,
+        320
+      ],
+      "id": "27dc83a9-cb50-4016-9997-c21fb1aceec7",
+      "name": "статьи не по теме",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WZ2Luq61uIqBxpsu",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "JSON-воркфлоу для n8n, который:\n\n\t1.\tЧитает RSS-ленты.\n\n\t2.\tПроверяет статьи через LLM на релевантность («продуктивность»).\n\n\t3.\tГенерирует посты для соцсетей.\n\n\t4.\tСохраняет их в Google Sheets.\n\n\t5.\tОтправляет в Telegram.",
+        "height": 304,
+        "width": 576
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1120,
+        336
+      ],
+      "typeVersion": 1,
+      "id": "a9e37f55-1ddd-405f-813a-3c8d82e744c7",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Filter by Topic (LLM)": {
+      "main": [
+        [
+          {
+            "node": "IF Relevant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Relevant": {
+      "main": [
+        [
+          {
+            "node": "Generate Social Post (LLM)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "статьи не по теме",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Feed Trigger": {
+      "main": [
+        [
+          {
+            "node": "Filter by Topic (LLM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Social Post (LLM)": {
+      "main": [
+        [
+          {
+            "node": "Format Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Output": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "af36cd23-ddb7-4d1f-86e6-434690c9c3d2",
+  "meta": {
+    "instanceId": "d18a8fb346dce820211fca131d5a9de677232fffc752455368751192cd0e947f"
+  },
+  "id": "E0ZpL2LZvcRZcmY2",
+  "tags": []
+}

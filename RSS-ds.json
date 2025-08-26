@@ -1,0 +1,479 @@
+{
+  "name": "My workflow 7",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "224b268e-2e09-43fb-a728-260f56bd96f6",
+      "name": "Cron Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        -256,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://zenhabits.net/feed/",
+        "options": {}
+      },
+      "id": "69df4a52-7d3e-4bd4-9b8e-deb380d998d5",
+      "name": "RSS Zen Habits",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://tim.blog/feed/",
+        "options": {}
+      },
+      "id": "3bbb0216-a1b0-4cba-948a-2907b78a85e1",
+      "name": "RSS Tim Ferriss",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://calnewport.com/feed/",
+        "options": {}
+      },
+      "id": "5adfea4c-7848-4f32-b79c-5292a720d3ad",
+      "name": "RSS Cal Newport",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Объединяем все RSS источники\nconst allArticles = [];\n\n// Добавляем статьи из Zen Habits\nif ($('RSS Zen Habits').all().length > 0) {\n  $('RSS Zen Habits').all().forEach(article => {\n    allArticles.push({\n      ...article.json,\n      source: 'Zen Habits'\n    });\n  });\n}\n\n// Добавляем статьи из Tim Ferriss\nif ($('RSS Tim Ferriss').all().length > 0) {\n  $('RSS Tim Ferriss').all().forEach(article => {\n    allArticles.push({\n      ...article.json,\n      source: 'Tim Ferriss'\n    });\n  });\n}\n\n// Добавляем статьи из Cal Newport\nif ($('RSS Cal Newport').all().length > 0) {\n  $('RSS Cal Newport').all().forEach(article => {\n    allArticles.push({\n      ...article.json,\n      source: 'Cal Newport'\n    });\n  });\n}\n\nconsole.log(`Объединено статей: ${allArticles.length}`);\nreturn allArticles.map(article => ({ json: article }));"
+      },
+      "id": "271c4521-39a5-486e-9710-a00824bf76f0",
+      "name": "Merge RSS Sources",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json['title']}}",
+              "operation": "contains",
+              "value2": "продуктив"
+            },
+            {
+              "value1": "={{$json['title']}}",
+              "operation": "contains",
+              "value2": "эффективность"
+            },
+            {
+              "value1": "={{$json['title']}}",
+              "operation": "contains",
+              "value2": "время"
+            },
+            {
+              "value1": "={{$json['title']}}",
+              "operation": "contains",
+              "value2": "привычки"
+            },
+            {
+              "value1": "={{$json['title']}}",
+              "operation": "contains",
+              "value2": "фокус"
+            },
+            {
+              "value1": "={{$json['title']}}",
+              "operation": "contains",
+              "value2": "deep work"
+            }
+          ]
+        }
+      },
+      "id": "5a346b7f-21b3-4fd4-b263-7d1a62193c29",
+      "name": "IF Filter",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        352,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "prompt": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "=Проанализируй эту статью и определи, подходит ли она для аудитории, интересующейся продуктивностью и личностным развитием. \n\nСтатья: {{$json['title']}} - {{$json['description']}}\nИсточник: {{$json['source']}}\n\nДай оценку от 1 до 10 и краткое обоснование в формате:\nОценка: X/10\nПричина: [обоснование]\n```"
+            }
+          ]
+        },
+        "options": {},
+        "requestOptions": {}
+      },
+      "id": "6f9ebac1-71cf-40ee-b319-02ea8be97db0",
+      "name": "AI Content Analysis",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        560,
+        160
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "D2TkJMxlvXzX9HbN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json['choices'][0]['message']['content']}}",
+              "operation": "contains",
+              "value2": "8"
+            },
+            {
+              "value1": "={{$json['choices'][0]['message']['content']}}",
+              "operation": "contains",
+              "value2": "9"
+            },
+            {
+              "value1": "={{$json['choices'][0]['message']['content']}}",
+              "operation": "contains",
+              "value2": "10"
+            }
+          ]
+        }
+      },
+      "id": "38ee6fe1-a392-4dbd-a93d-9aab7a501cbc",
+      "name": "Quality Filter",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        752,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "requestOptions": {}
+      },
+      "id": "24d041d9-ff40-4a26-88c9-e47341c2d0b1",
+      "name": "AI Content Generation",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        944,
+        80
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "D2TkJMxlvXzX9HbN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Парсим ответ AI и разделяем на разные форматы\nconst aiResponse = $json['choices'][0]['message']['content'];\nconst lines = aiResponse.split('\\n');\n\nlet instagram = '';\nlet linkedin = '';\nlet telegram = '';\n\nlines.forEach(line => {\n  if (line.startsWith('INSTAGRAM:')) {\n    instagram = line.replace('INSTAGRAM:', '').trim();\n  } else if (line.startsWith('LINKEDIN:')) {\n    linkedin = line.replace('LINKEDIN:', '').trim();\n  } else if (line.startsWith('TELEGRAM:')) {\n    telegram = line.replace('TELEGRAM:', '').trim();\n  }\n});\n\nreturn {\n  ...$json,\n  instagram,\n  linkedin,\n  telegram,\n  originalTitle: $('IF Filter').item.json.title,\n  originalLink: $('IF Filter').item.json.link,\n  source: $('IF Filter').item.json.source\n};"
+      },
+      "id": "1a72c98f-434d-4e11-9578-079613b860e8",
+      "name": "Parse Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "channel": "productivity-content",
+        "text": "={{$json['instagram']}}",
+        "otherOptions": {},
+        "attachments": []
+      },
+      "id": "b266c6ba-f7bc-4b27-9745-dc36fe4b5518",
+      "name": "Slack Instagram",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "channel": "linkedin-content",
+        "text": "={{$json['linkedin']}}",
+        "otherOptions": {},
+        "attachments": []
+      },
+      "id": "0225826b-b3d6-41ad-8040-b7f8e840057f",
+      "name": "Slack LinkedIn",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "post"
+      },
+      "id": "d4564703-6c2e-4996-8f2e-31f48661998d",
+      "name": "Telegram Post",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        256
+      ],
+      "webhookId": "7dfed491-9de3-48c8-a7aa-125fc925d51f",
+      "credentials": {
+        "telegramApi": {
+          "id": "J1cbqyNnsdu1Ucf9",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Логирование результатов\nconst totalArticles = $('Merge RSS Sources').all().length;\nconst filteredArticles = $('IF Filter').all().length;\nconst qualityArticles = $('Quality Filter').all().length;\n\nconst stats = {\n  totalArticles,\n  filteredArticles,\n  qualityArticles,\n  processedAt: new Date().toISOString(),\n  sources: [...new Set($('Merge RSS Sources').all().map(item => item.json.source))]\n};\n\nconsole.log('📊 Статистика обработки:', JSON.stringify(stats, null, 2));\n\n// Отправляем статистику в Slack\nconst slackMessage = `📊 RSS Workflow Статистика\\n\\n📖 Всего статей: ${totalArticles}\\n✅ Прошли фильтр: ${filteredArticles}\\n⭐ Высокое качество: ${qualityArticles}\\n📅 Обработано: ${new Date().toLocaleString('ru-RU')}\\n📚 Источники: ${stats.sources.join(', ')}`;\n\nreturn {\n  stats,\n  slackMessage\n};"
+      },
+      "id": "878b24b5-5ba2-4979-ad55-a67452f024b8",
+      "name": "Logging",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "channel": "workflow-stats",
+        "text": "={{$json['slackMessage']}}",
+        "otherOptions": {},
+        "attachments": []
+      },
+      "id": "588f367a-84fc-49cc-991d-423e863b8f81",
+      "name": "Slack Stats",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        160
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Cron Trigger": {
+      "main": [
+        [
+          {
+            "node": "RSS Zen Habits",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Tim Ferriss",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Cal Newport",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Zen Habits": {
+      "main": [
+        [
+          {
+            "node": "Merge RSS Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Tim Ferriss": {
+      "main": [
+        [
+          {
+            "node": "Merge RSS Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Cal Newport": {
+      "main": [
+        [
+          {
+            "node": "Merge RSS Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge RSS Sources": {
+      "main": [
+        [
+          {
+            "node": "IF Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Filter": {
+      "main": [
+        [
+          {
+            "node": "AI Content Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Content Analysis": {
+      "main": [
+        [
+          {
+            "node": "Quality Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quality Filter": {
+      "main": [
+        [
+          {
+            "node": "AI Content Generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Content Generation": {
+      "main": [
+        [
+          {
+            "node": "Parse Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Content": {
+      "main": [
+        [
+          {
+            "node": "Slack Instagram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Slack LinkedIn",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Telegram Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Instagram": {
+      "main": [
+        [
+          {
+            "node": "Logging",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Logging",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Post": {
+      "main": [
+        [
+          {
+            "node": "Logging",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logging": {
+      "main": [
+        [
+          {
+            "node": "Slack Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5a229835-7615-4e29-b243-b4aef8f620d2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d18a8fb346dce820211fca131d5a9de677232fffc752455368751192cd0e947f"
+  },
+  "id": "NqVJtgxJZXWxfnDT",
+  "tags": []
+}
